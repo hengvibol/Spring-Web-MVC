@@ -2,7 +2,9 @@ package co.rean.controller;
 
 import co.rean.model.Product;
 import co.rean.service.ProductService;
+import co.rean.service.ProductServiceImpl;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
@@ -12,9 +14,6 @@ import java.util.List;
 @RequiredArgsConstructor
 public class ProductController {
 
-//    @RequestMapping(method = RequestMethod.GET, value = "/products")
-
-
     private final ProductService productService;
 
     @GetMapping
@@ -23,39 +22,23 @@ public class ProductController {
     }
 
 
+    @ResponseStatus(HttpStatus.CREATED)
     @PostMapping
-    public Product createNewProduct() {
-        Product newProduct = Product.builder()
-                .id(5)
-                .name("Microphone")
-                .price(200.0)
-                .inStock(true)
-                .build();
-        return productService.addProduct(newProduct);
+    public void createNewProduct(@RequestBody Product product) {
+        productService.createNewProduct(product);
     }
 
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PutMapping("/{id}")
+    public void updateProduct(@PathVariable Integer id,@PathVariable Product newProduct) {
+        productService.updateProductById(id,newProduct);
 
-    @PutMapping
-    public Product updateProduct() {
-        Product newProduct = Product.builder()
-                .id(4)
-                .name("Mouse")
-                .price(200.0)
-                .inStock(false)
-                .build();
-        return productService.updateProduct(4, newProduct);
     }
-
-    @PatchMapping
-    public String updateProductPartially() {
-        return "Update product partially";
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @DeleteMapping("/{id}")
+    public void deleteProduct(@PathVariable Integer id) {
+        productService.deleteProductById(id);
     }
-
-    @DeleteMapping
-    public Product deleteProduct() {
-        return productService.deleteProduct(1);
-    }
-
     @GetMapping("/{id}/{slug}")
     public Product getProductById(@PathVariable Integer id, @PathVariable String slug) {
         System.out.println("Product ID: " + id);
@@ -63,11 +46,20 @@ public class ProductController {
         return productService.loadProductById(id);
     }
 
+
+
+
+    @PatchMapping
+    public String updateProductPartially() {
+        return "Update product partially";
+    }
+
+
     @GetMapping("/search")
     public List<Product> searchProducts(@RequestParam(required = false, defaultValue = "") String name,
                                         @RequestParam(required = false, defaultValue = "true") Boolean status) {
         System.out.println("Name : " + name);
         System.out.println("Status : " + status);
-        return productService.searchProducts(name,status);
+        return null;
     }
 }
