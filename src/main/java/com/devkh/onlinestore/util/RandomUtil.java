@@ -1,0 +1,12 @@
+package com.devkh.onlinestore.util;
+
+import java.util.Random;
+
+public class RandomUtil {
+    public static String generateCode(){
+        Random rnd = new Random();
+        int number = rnd.nextInt(999999);
+
+        return String.format("%06d",number);
+    }
+}

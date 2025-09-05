@@ -1,0 +1,75 @@
+package com.devkh.onlinestore.api.product;
+
+import com.devkh.onlinestore.api.product.web.CreateProductDto;
+import com.devkh.onlinestore.api.product.web.ProductDto;
+import com.devkh.onlinestore.api.product.web.UpdateProductDto;
+import com.devkh.onlinestore.util.RandomUtil;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.util.List;
+import java.util.UUID;
+
+@Service
+@RequiredArgsConstructor
+public class ProductServiceImpl implements ProductService {
+    private final ProductRepository productRepository;
+    private final ProductMapper productMapper;
+
+    @Override
+    public void createNew(CreateProductDto createProductDto) {
+        Product product = productMapper.fromCreateProductDto(createProductDto);
+        product.setUuid(UUID.randomUUID().toString());
+        product.setCode("PRO-" + RandomUtil.generateCode());
+        productRepository.save(product);
+
+    }
+
+    @Override
+    public void updateByUui(String uuid, UpdateProductDto updateProductDto) {
+        //step 1 check uui of product in the database
+        if (productRepository.existsByUuid(uuid)) {
+            // step 2 load old product
+            Product product = productRepository.findByUuid(uuid)
+                    .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                            String.format("Product UUID = %s doesn't exist in db", uuid)));
+            //step 3 : Map updating product partially
+            productMapper.fromUpdateProductDto(product,updateProductDto);
+
+            if(updateProductDto.categoryId() != null){
+                Category newCategory = new Category();
+                newCategory.setId(updateProductDto.categoryId());
+                product.setCategory(newCategory);
+            }
+
+            // save latest product
+            productRepository.save(product);
+            return;
+        }
+        throw new ResponseStatusException(HttpStatus.NOT_FOUND, String.format("Product UUID = %s doesn't exist in db", uuid));
+    }
+
+    @Override
+    public void deleteByUuid(String uuid) {
+        Product product = productRepository.findByUuid(uuid)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        String.format("Product UUID = %s doesn't exist in db", uuid)));
+        productRepository.delete(product);
+    }
+
+    @Override
+    public List<ProductDto> findAll() {
+        List<Product> products = productRepository.findAll();
+        return productMapper.toProductDtoList(products);
+    }
+
+    @Override
+    public ProductDto findByUuid(String uuid) {
+        Product product = productRepository.findByUuid(uuid)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,
+                        String.format("Product UUID = %s doesn't exist in db", uuid)));
+        return productMapper.toProductDto(product);
+    }
+}
